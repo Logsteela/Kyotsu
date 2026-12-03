@@ -24,6 +24,7 @@ const SOCIAL_DISTRIBUTION_PATH = join(__dirname, '../src/app/data/commonTest2026
 const SOCIAL_2025_PATH = join(__dirname, '../src/app/data/commonTest2025SocialAreas.ts');
 const ARCHIVES_PATH = join(__dirname, '../src/app/components/archivesTables.json');
 const amazonOffers = JSON.parse(readFileSync(join(__dirname, '../src/app/config/amazonOffers.json'), 'utf8'));
+const subjectPracticeBooks = JSON.parse(readFileSync(join(__dirname, '../src/app/config/subjectPracticeBooks.json'), 'utf8'));
 const publishedAssets = new Set(JSON.parse(readFileSync(join(__dirname, '../src/app/data/pdfManifest.json'), 'utf8')).files);
 const R2_ORIGIN = 'https://pub-43d2006e555442dca4a107e7bc0d01bb.r2.dev';
 
@@ -299,15 +300,35 @@ function staticNavigation() {
   return '<nav aria-label="サイト案内"><a href="/">ホーム</a> ｜ <a href="/common-test-2026-analysis">2026年度本試験の分析</a> ｜ <a href="/common-test-2025-analysis">2025年度本試験の分析</a> ｜ <a href="/overview">全試験一覧</a> ｜ <a href="/statistics">平均点の推移</a> ｜ <a href="/year-statistics">年度別統計</a> ｜ <a href="/coverage">収録状況</a> ｜ <a href="/sources">資料の出典</a> ｜ <a href="/guide">資料の使い方</a> ｜ <a href="/about">サイトについて</a> ｜ <a href="/privacy">プライバシーポリシー</a> ｜ <a href="/contact">お問い合わせ</a> ｜ <a href="/terms">利用案内・免責事項</a></nav>';
 }
 
+function amazonLink(path) {
+  return escapeHtml(`${amazonOffers.origin}${path}?tag=${amazonOffers.tag}`);
+}
+
 function renderAmazonOffers(...offerIds) {
   const offers = offerIds.map(id => {
     const offer = amazonOffers[id];
     return '<div><p><small>' + escapeHtml(offer.label) + '・広告</small></p>' +
       '<h2>' + escapeHtml(offer.title) + '</h2><p>' + escapeHtml(offer.description) + '</p>' +
       (offer.terms ? '<p><small>' + escapeHtml(offer.terms) + '</small></p>' : '') +
-      '<p><a rel="sponsored" href="' + escapeHtml(offer.href) + '">' + escapeHtml(offer.action) + '</a></p></div>';
+      '<p><a rel="sponsored" href="' + amazonLink(offer.path) + '">' + escapeHtml(offer.action) + '</a></p></div>';
   });
   return '<aside data-amazon-offers aria-label="共通テスト対策・広告">' + offers.join('') +
+    '<p><small>' + escapeHtml(amazonOffers.disclosure) + '</small></p></aside>';
+}
+
+function renderSubjectPractice(subjects) {
+  const names = new Set(subjects);
+  const books = subjectPracticeBooks.filter(book => book.subjects.some(subject => names.has(subject)));
+  if (!books.length) return '';
+
+  const heading = books.length === 1 ? 'この科目の予想問題集' : '科目別の予想問題集';
+  const links = books.map(book => {
+    const href = amazonLink(`/dp/${book.asin}/ref=nosim`);
+    const title = escapeHtml(`${book.publisher} ${book.title}`);
+    const description = books.length === 1 ? '。' + escapeHtml(book.description) : '';
+    return `<li><a rel="sponsored" href="${href}">${title}</a>（オリジナル${book.sets}回分）${description}</li>`;
+  }).join('');
+  return `<aside data-subject-practice aria-label="科目別の予想問題集・広告"><h2>${heading} <small>広告</small></h2><ul>${links}</ul>` +
     '<p><small>' + escapeHtml(amazonOffers.disclosure) + '</small></p></aside>';
 }
 
@@ -704,15 +725,14 @@ function buildStaticBody(page, records, details, subjectCategories, archives, qu
           }
         }
       }
+      if (/^\d{4}$/.test(r.year) && Number(r.year) >= 2021) content += renderSubjectPractice([r.subject]);
+      content += '<h2>閲覧</h2>';
       for (const [file, label] of [[pdf, '問題PDF'], [r.answerPdf, '解答PDF'], [r.audio, '音声']]) {
         if (publishedAssets.has(file)) {
           content += '<p><a href="' + R2_ORIGIN + '/' + encodeURIComponent(file) + '">' + label + '</a></p>';
         } else if (label !== '音声') {
           content += '<p>' + label + '（未公開）</p>';
         }
-      }
-      if (r.year === '2026' && (subjectCategories.get(r.subject) ?? 'その他') !== 'その他') {
-        content += renderAmazonOffers('pack');
       }
       content += '<p><a href="/year/' + encodeURIComponent(r.year) + '">同年度の試験一覧</a></p>';
     }
@@ -737,7 +757,8 @@ function buildStaticBody(page, records, details, subjectCategories, archives, qu
           ? '<p>本試験の出題内容と大問別得点率：<a href="/common-test-' + page.path.slice(6) + '-analysis">' + page.path.slice(6) + '年度の分析</a></p>'
           : page.path.startsWith('/subject/')
             ? '<p>この科目群の得点率を調べる：<a href="/common-test-2026-analysis">2026年度の大問別比較</a>、<a href="/common-test-2025-analysis">2025年度の分析</a>。</p>' : '';
-      content = analysisEntry + '<h2>収録資料一覧</h2><ul>' + filtered.slice(0, page.path === '/overview' ? 400 : 160).map(r => {
+      const subjectPractice = page.path.startsWith('/subject/') ? renderSubjectPractice(filtered.map(r => r.subject)) : '';
+      content = analysisEntry + subjectPractice + '<h2>収録資料一覧</h2><ul>' + filtered.slice(0, page.path === '/overview' ? 400 : 160).map(r => {
         const label = escapeHtml(formatYear(r.year) + ' ' + r.subject + ' ' + getTestTypeLabel(r));
         return '<li><a href="/test/' + encodeURIComponent(r.questionPdf) + '">' + label + '</a></li>';
       }).join('') + '</ul>';

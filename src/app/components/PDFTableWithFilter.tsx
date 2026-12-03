@@ -11,6 +11,7 @@ import {
 import { FilterButton } from '@/app/components/FilterButton';
 import { PDFActionGroup, AudioActionGroup } from '@/app/components/PDFActionButton';
 import { TableLegend } from '@/app/components/TableLegend';
+import { getSubjectPracticeBooks, SubjectPracticeOffers } from '@/app/components/SubjectPracticeOffers';
 import { getDisplaySubject } from '@/app/utils/subjectUtils';
 import pdfManifest from '@/app/data/pdfManifest.json';
 
@@ -484,6 +485,10 @@ export function PDFTableWithFilter({
 
           <p className="text-xs text-gray-500">クリックして表示/非表示を切り替え</p>
         </div>
+      )}
+
+      {viewMode === 'bySubject' && (
+        <SubjectPracticeOffers books={getSubjectPracticeBooks(filteredItems.map((item) => item.subject))} />
       )}
 
       {!isSpecialYear && makeupTests.length > 0 && viewMode !== 'overview' && (
