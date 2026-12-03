@@ -1,4 +1,4 @@
-// Build-time synchronization of the Cloudflare Pages guard with public Common Test records.
+// Build-time synchronization of the Cloudflare Pages guard with the exam archive.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +8,7 @@ const db = readFileSync(join(root, 'src/app/data/testDatabase.ts'), 'utf8');
 const matched = db.match(/const DATABASE_TSV = `\n([\s\S]*?)\n`/);
 if (!matched) throw new Error('Cannot parse examination database');
 const allowed = [...new Set(matched[1].split('\n').map(x => x.split('\t'))
-  .filter(x => /^\d{4}$/.test(x[0]) && Number(x[0]) >= 2021 && x[3])
-  .map(x => x[3]))].sort((a,b) => a.localeCompare(b,'ja'));
+  .map(x => x[3]).filter(Boolean))].sort((a,b) => a.localeCompare(b,'ja'));
 if (!allowed.length) throw new Error('Refusing to publish an empty allowlist');
 
 // Preserve the same implementation as the tracked generated file.
@@ -18,4 +17,4 @@ const source = runtime.replace('__ALLOWED_DATA__', JSON.stringify(allowed,null,2
 const target = join(root, 'functions/test/[[path]].js');
 mkdirSync(dirname(target), { recursive:true });
 writeFileSync(target, source, 'utf8');
-console.log('Allowed Common Test individual pages:', allowed.length);
+console.log('Allowed exam detail pages:', allowed.length);

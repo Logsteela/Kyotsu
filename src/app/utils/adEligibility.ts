@@ -1,6 +1,5 @@
 import { getEnhancedDatabase } from '@/app/data/testDatabase';
 import { getTestDetails } from '@/app/data/testDetailsDatabase';
-import { isPublishedTestDetail } from '@/app/utils/publicTestDetail';
 import { COMMON_TEST_2026_RESEARCH } from '@/app/data/commonTest2026Research';
 import { COMMON_TEST_2026_FOREIGN_LANGUAGES } from '@/app/data/commonTest2026ForeignLanguages';
 import { COMMON_TEST_GROUP_COMPARISONS } from '@/app/data/commonTest2025GroupComparison';
@@ -41,16 +40,15 @@ export function isAdEligiblePath(pathname: string): boolean {
   catch { return false; }
 
   const record = byPdf.get(pdf);
-  if (!record || !isPublishedTestDetail(record) || record.testType !== 'main') return false;
+  if (!record || record.testType !== 'main' ||
+      typeof record.year !== 'number' || record.year < 2021 || record.year > 2026) return false;
   const { year, subject } = record;
   if (year === 2026 && (COMMON_TEST_2026_RESEARCH[subject] ||
       COMMON_TEST_2026_FOREIGN_LANGUAGES[subject])) return true;
   if (year === 2025 && (COMMON_TEST_GROUP_COMPARISONS[subject] ||
       COMMON_TEST_2025_SOCIAL_AREAS[subject] ||
       COMMON_TEST_2025_FOREIGN_LANGUAGES[subject])) return true;
-  if (year < 1979 || year > 2026) return false;
-
   const d = getTestDetails(record.questionPdf);
   if (!(d?.totalScore && d.totalScore > 0) || typeof d.averageScore !== 'number') return false;
-  return comparableYears(subject, year, d.totalScore) >= (year >= 2021 ? 4 : 5);
+  return comparableYears(subject, year, d.totalScore) >= 4;
 }

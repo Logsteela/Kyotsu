@@ -156,25 +156,37 @@ for (const route of ['index.html','common-test-2026-analysis/index.html',
   }
 }
 
-// The publication scope is 2021+ Common Test records only. Keep these URLs
-// inaccessible even when the legacy source records and archive lists remain.
-const noLongerPublished = [
-  'test/2020_国語_本試験問題.pdf/index.html',
-  'test/1985_国語_本試験問題.pdf/index.html',
-  'test/2011_国語_追試験問題.pdf/index.html',
-  'test/2025_公共_試作問題.pdf/index.html',
-];
-for (const oldPath of noLongerPublished) {
-  if (existsSync(join(dist, oldPath))) errors.push('Non-Common Test detail HTML still published: ' + oldPath);
-}
+// Every registered exam must have an individual page and appear in the sitemap.
 const xml = readFileSync(join(root,'public/sitemap.xml'),'utf8');
-for (const oldPrefix of ['test/2020_', 'test/1985_', 'test/2011_', 'test/2025_%E5%85%AC%E5%85%B1_%E8%A9%A6%E4%BD%9C']) {
-  if (xml.includes(oldPrefix)) errors.push('Closed individual page in sitemap: ' + oldPrefix);
+const registeredPdfs = new Set(tsvBlock[1].split('\n').map(line => line.split('\t')[3]).filter(Boolean));
+const sitemapPdfs = new Set([...xml.matchAll(/<loc>https:\/\/kyotsu\.org\/test\/([^<]+)<\/loc>/g)]
+  .map(([, path]) => decodeURIComponent(path)));
+for (const pdf of registeredPdfs) {
+  if (!existsSync(join(dist, 'test', pdf, 'index.html'))) errors.push('Missing exam detail HTML: ' + pdf);
+  if (!sitemapPdfs.has(pdf)) errors.push('Missing exam detail in sitemap: ' + pdf);
 }
 const archiveHtml = readFileSync(join(dist, 'year/2020/index.html'),'utf8');
-if (archiveHtml.includes('href="/test/2020_')) errors.push('Old center-test archive still links to individual pages');
+if (!archiveHtml.includes('href="/test/2020_')) errors.push('Center Test archive lost its exam detail links');
 const commonYearHtml = readFileSync(join(dist, 'year/2026/index.html'),'utf8');
 if (!commonYearHtml.includes('href="/test/2026_')) errors.push('Common Test archive lost individual page links');
+
+const packLink = 'https://www.amazon.co.jp/dp/477723116X/ref=nosim?tag=galaxyafi-22';
+const kindleLink = 'https://www.amazon.co.jp/kindle-dbs/hz/signup?tag=galaxyafi-22';
+for (const [path, links] of [
+  ['index.html', [packLink, kindleLink]],
+  ['guide/index.html', [kindleLink]],
+  ['year/2026/index.html', [packLink]],
+  ['test/2026_国語_本試験問題_訂正付.pdf/index.html', [packLink]],
+  ['year/2020/index.html', []],
+  ['test/2020_国語_本試験問題.pdf/index.html', []],
+]) {
+  const html = readFileSync(join(dist, path), 'utf8');
+  const actualLinks = [...html.matchAll(/<a rel="sponsored" href="(https:\/\/www\.amazon\.co\.jp\/[^"\s]+)"/g)]
+    .map(([, url]) => url);
+  if (JSON.stringify(actualLinks) !== JSON.stringify(links)) errors.push('Unexpected Amazon offers: ' + path);
+  if (links.length > 0 && !html.includes('Amazonのアソシエイトとして')) errors.push('Missing affiliate disclosure: ' + path);
+  if (links.includes(kindleLink) && !html.includes('体験終了後は有料で自動更新')) errors.push('Missing trial terms: ' + path);
+}
 
 // Check server-side Cloudflare route guard independently of the React bundle.
 const { onRequest: guardTestDetail } = await import('../functions/test/[[path]].js');
@@ -182,20 +194,13 @@ const runGuard = async (pathname) => guardTestDetail({
   request: new Request('https://kyotsu.org' + pathname),
   next: () => new Response(null, { status: 204 }),
 });
-for (const pdf of [
-  '2020_国語_本試験問題.pdf',
-  '1985_国語_本試験問題.pdf',
-  '2025_公共_試作問題.pdf',
-  'does-not-exist.pdf',
-]) {
-  const blocked = await runGuard('/test/' + encodeURIComponent(pdf) + '/');
-  if (blocked.status !== 404 || !blocked.headers.get('X-Robots-Tag')?.includes('noindex')) {
-    errors.push('Cloudflare guard did not 404 blocked PDF detail: ' + pdf);
-  }
+const blocked = await runGuard('/test/does-not-exist.pdf/');
+if (blocked.status !== 404 || !blocked.headers.get('X-Robots-Tag')?.includes('noindex')) {
+  errors.push('Cloudflare guard did not 404 an unknown detail page');
 }
-for (const pdf of ['2021_国語_本試験問題.pdf','2026_国語_本試験問題_訂正付.pdf']) {
+for (const pdf of registeredPdfs) {
   const allowed = await runGuard('/test/' + encodeURIComponent(pdf) + '/');
-  if (allowed.status !== 204) errors.push('Cloudflare guard rejected Common Test detail: ' + pdf);
+  if (allowed.status !== 204) errors.push('Cloudflare guard rejected a registered exam detail: ' + pdf);
 }
 
 // Prep-school labels must be bound to the correct year, question count and source.

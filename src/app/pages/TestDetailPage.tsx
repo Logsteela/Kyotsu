@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router';
 import { SEOMeta } from '@/app/components/SEOMeta';
 import { StructuredData } from '@/app/components/StructuredData';
 import { Breadcrumbs } from '@/app/components/Breadcrumbs';
+import { AmazonOffers } from '@/app/components/AmazonOffers';
 import { CommonTestMainInsights } from '@/app/components/CommonTestMainInsights';
 import { Zkai2024Details } from '@/app/components/Zkai2024Details';
 import { COMMON_TEST_2026_RESEARCH } from '@/app/data/commonTest2026Research';
@@ -16,8 +17,7 @@ import { getEnhancedDatabase, SLUG_TO_CATEGORY } from '@/app/data/testDatabase';
 import { getTestDetails } from '@/app/data/testDetailsDatabase';
 import { getEraDisplay } from '@/app/utils/era';
 import { getDisplaySubject } from '@/app/utils/subjectUtils';
-import { getPdfUrlPath } from '@/app/utils/pdfPath';
-import { isPublishedTestDetail } from '@/app/utils/publicTestDetail';
+import { getPdfUrlPath, hasPublishedPdfAsset } from '@/app/utils/pdfPath';
 import { forceBrowserDownload } from '@/app/utils/downloadFile';
 import { Button } from '@/app/components/ui/button';
 import {
@@ -155,9 +155,7 @@ function CopyUrlButton({
 }
 
 export function TestDetailPage() {
-  const { questionPdf } = useParams();
-
-  const decodedPdf = questionPdf ? decodeURIComponent(questionPdf) : '';
+  const { questionPdf: decodedPdf = '' } = useParams();
 
   const testRecord = useMemo(() => {
     const enhancedDatabase = getEnhancedDatabase();
@@ -168,7 +166,7 @@ export function TestDetailPage() {
     return getTestDetails(decodedPdf);
   }, [decodedPdf]);
 
-  if (!testRecord || !isPublishedTestDetail(testRecord)) {
+  if (!testRecord) {
     return (
       <div className="p-4 lg:p-6">
         <h1 className="text-xl lg:text-2xl font-bold text-gray-900 mb-4">試験が見つかりません</h1>
@@ -182,14 +180,10 @@ export function TestDetailPage() {
 
   const isSpecialTest = typeof testRecord.year === 'string';
 
-  const formatYear = (year: number | string) => {
-    return isSpecialTest ? year : `${year}年度`;
-  };
-
-  const formattedYear = formatYear(testRecord.year);
+  const formattedYear = typeof testRecord.year === 'number' ? `${testRecord.year}年度` : testRecord.year;
   const displaySubject = getDisplaySubject(testRecord.subject);
-  const testTypeLabel = testRecord.testType === 'main' ? '本試験' : '追試験';
-  const testTypeSuffix = testRecord.testType === 'main' ? '' : ' (追)';
+  const testTypeLabel = isSpecialTest ? '特別試験' : testRecord.testType === 'main' ? '本試験' : '追試験';
+  const testTypeSuffix = isSpecialTest || testRecord.testType === 'main' ? '' : ' (追)';
   const displayTestName = `${formattedYear} ${displaySubject}${testTypeSuffix}`;
   const yearPath = `/year/${encodeURIComponent(String(testRecord.year))}`;
   const subjectSlug = testRecord.categorySubject
@@ -200,6 +194,9 @@ export function TestDetailPage() {
     ? `${subjectPath}?subject=${encodeURIComponent(testRecord.essentialSubject || displaySubject)}`
     : '';
   const pagePath = `/test/${encodeURIComponent(decodedPdf)}`;
+  const questionExists = hasPublishedPdfAsset(testRecord.questionPdf);
+  const answerExists = hasPublishedPdfAsset(testRecord.answerPdf);
+  const audioExists = hasPublishedPdfAsset(testRecord.audio);
 
   const hasRates = testRecord.testType === 'main' && (
     (testRecord.year === 2026 && Boolean(COMMON_TEST_2026_RESEARCH[testRecord.subject])) ||
@@ -227,7 +224,7 @@ export function TestDetailPage() {
     : hasQuestionReview ? '大問別の出題・問題評価。' : '';
   const description = `${displayTestName}。 ${analysisSummary}${facts.join('、')}${facts.length ? '。' : ''}`;
 
-  const relatedCandidates = getEnhancedDatabase().filter(r => isPublishedTestDetail(r) && r.subject === testRecord.subject && r.questionPdf !== testRecord.questionPdf);
+  const relatedCandidates = getEnhancedDatabase().filter(r => r.subject === testRecord.subject && r.questionPdf !== testRecord.questionPdf);
   const related: Array<{ name: string; url: string }> = [];
   const activeYear = typeof testRecord.year === 'number' ? testRecord.year : null;
   if (activeYear !== null) {
@@ -512,17 +509,17 @@ export function TestDetailPage() {
               <ViewButton
                 label="問題"
                 pdfPath={testRecord.questionPdf}
-                exists={testRecord.questionExists}
+                exists={questionExists}
               />
               <ViewButton
                 label="解答"
                 pdfPath={testRecord.answerPdf}
-                exists={testRecord.answerExists}
+                exists={answerExists}
               />
               {testRecord.audio && (
                 <AudioViewButton
                   audioPath={testRecord.audio}
-                  exists={testRecord.audioExists}
+                  exists={audioExists}
                 />
               )}
             </div>
@@ -534,21 +531,25 @@ export function TestDetailPage() {
               <DownloadButton
                 label="問題"
                 pdfPath={testRecord.questionPdf}
-                exists={testRecord.questionExists}
+                exists={questionExists}
               />
               <DownloadButton
                 label="解答"
                 pdfPath={testRecord.answerPdf}
-                exists={testRecord.answerExists}
+                exists={answerExists}
               />
               {testRecord.audio && (
                 <AudioDownloadButton
                   audioPath={testRecord.audio}
-                  exists={testRecord.audioExists}
+                  exists={audioExists}
                 />
               )}
             </div>
           </div>
+
+          {testRecord.year === 2026 && testRecord.categorySubject !== 'その他' && (
+            <AmazonOffers offers={['pack']} />
+          )}
 
           <CommonTestMainInsights
             year={testRecord.year}

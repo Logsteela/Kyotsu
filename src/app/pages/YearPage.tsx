@@ -4,6 +4,7 @@ import { SEOMeta } from '@/app/components/SEOMeta';
 import { StructuredData } from '@/app/components/StructuredData';
 import { Breadcrumbs } from '@/app/components/Breadcrumbs';
 import { PDFTableWithFilter } from '@/app/components/PDFTableWithFilter';
+import { AmazonOffers } from '@/app/components/AmazonOffers';
 import { getEnhancedDatabase, sortTestRecords } from '@/app/data/testDatabase';
 import { getEraDisplay } from '@/app/utils/era';
 import { getDisplaySubject } from '@/app/utils/subjectUtils';
@@ -141,6 +142,11 @@ export function YearPage() {
         viewMode="byYear"
         selectedCategorySubject={null}
       />
+      {year === '2026' && (
+        <div className="px-4 pb-6 lg:px-6">
+          <AmazonOffers offers={['pack']} />
+        </div>
+      )}
     </>
   );
 }

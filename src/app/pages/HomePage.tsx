@@ -4,6 +4,7 @@ import { COMMON_TEST_2026_RESEARCH } from '@/app/data/commonTest2026Research';
 import { SEOMeta } from '@/app/components/SEOMeta';
 import { StructuredData } from '@/app/components/StructuredData';
 import { Button } from '@/app/components/ui/button';
+import { AmazonOffers } from '@/app/components/AmazonOffers';
 
 export function HomePage() {
   const title = '共通テストの大問別得点率・年度比較｜問題分析と過去問総集';
@@ -108,6 +109,10 @@ export function HomePage() {
               </Link>
             </div>
           </section>
+
+          <div className="mb-6">
+            <AmazonOffers offers={['pack', 'kindle']} />
+          </div>
 
           {/* サイトの目的 */}
           <section className="bg-white rounded-lg border border-[var(--color-table-border)] p-6 lg:p-8 mb-6">
