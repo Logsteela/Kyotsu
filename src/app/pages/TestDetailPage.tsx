@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router';
 import { SEOMeta } from '@/app/components/SEOMeta';
 import { StructuredData } from '@/app/components/StructuredData';
 import { Breadcrumbs } from '@/app/components/Breadcrumbs';
-import { AmazonOffers } from '@/app/components/AmazonOffers';
+import { getSubjectPracticeBooks, SubjectPracticeOffers } from '@/app/components/SubjectPracticeOffers';
 import { CommonTestMainInsights } from '@/app/components/CommonTestMainInsights';
 import { Zkai2024Details } from '@/app/components/Zkai2024Details';
 import { COMMON_TEST_2026_RESEARCH } from '@/app/data/commonTest2026Research';
@@ -197,6 +197,9 @@ export function TestDetailPage() {
   const questionExists = hasPublishedPdfAsset(testRecord.questionPdf);
   const answerExists = hasPublishedPdfAsset(testRecord.answerPdf);
   const audioExists = hasPublishedPdfAsset(testRecord.audio);
+  const practiceBooks = typeof testRecord.year === 'number' && testRecord.year >= 2021
+    ? getSubjectPracticeBooks([testRecord.subject])
+    : [];
 
   const hasRates = testRecord.testType === 'main' && (
     (testRecord.year === 2026 && Boolean(COMMON_TEST_2026_RESEARCH[testRecord.subject])) ||
@@ -503,6 +506,8 @@ export function TestDetailPage() {
             </p>
           </div>
 
+          <SubjectPracticeOffers books={practiceBooks} />
+
           <div className="bg-white border border-gray-200 rounded-lg p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-4">閲覧</h2>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -546,10 +551,6 @@ export function TestDetailPage() {
               )}
             </div>
           </div>
-
-          {testRecord.year === 2026 && testRecord.categorySubject !== 'その他' && (
-            <AmazonOffers offers={['pack']} />
-          )}
 
           <CommonTestMainInsights
             year={testRecord.year}

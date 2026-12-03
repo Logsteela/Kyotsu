@@ -1,11 +1,13 @@
 {
+  "origin": "https://www.amazon.co.jp",
+  "tag": "galaxyafi-22",
   "disclosure": "Amazonのアソシエイトとして、共通テスト過去問総集は適格販売により収入を得ています。",
   "pack": {
-    "label": "本番直前におすすめ・河合出版",
+    "label": "本番前に初見の1セット・河合出版",
     "title": "2027 共通テスト対策問題パック",
-    "description": "初見の問題を本番の時間割で通し演習。情報Ⅰ・地学を含む7教科16科目。マークシート付き。",
+    "description": "過去問を解いたら、予想問題を本番と同じ時間割で。解く順番と時間配分を最後に確認できます。",
     "action": "Amazonで予想問題パックを見る",
-    "href": "https://www.amazon.co.jp/dp/477723116X/ref=nosim?tag=galaxyafi-22",
+    "path": "/dp/477723116X/ref=nosim",
     "terms": ""
   },
   "kindle": {
@@ -13,7 +15,7 @@
     "title": "Kindle+ 30日間無料体験",
     "description": "英文法や英文解釈など、対象の電子書籍が読み放題。",
     "action": "Amazonで無料体験を確認",
-    "href": "https://www.amazon.co.jp/kindle-dbs/hz/signup?tag=galaxyafi-22",
+    "path": "/kindle-dbs/hz/signup",
     "terms": "無料体験は対象者のみ。体験終了後は有料で自動更新されます。"
   }
 }

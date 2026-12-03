@@ -172,11 +172,24 @@ if (!commonYearHtml.includes('href="/test/2026_')) errors.push('Common Test arch
 
 const packLink = 'https://www.amazon.co.jp/dp/477723116X/ref=nosim?tag=galaxyafi-22';
 const kindleLink = 'https://www.amazon.co.jp/kindle-dbs/hz/signup?tag=galaxyafi-22';
+const bookLink = asin => `https://www.amazon.co.jp/dp/${asin}/ref=nosim?tag=galaxyafi-22`;
 for (const [path, links] of [
   ['index.html', [packLink, kindleLink]],
   ['guide/index.html', [kindleLink]],
   ['year/2026/index.html', [packLink]],
-  ['test/2026_国語_本試験問題_訂正付.pdf/index.html', [packLink]],
+  ['subject/eigo-reading/index.html', [bookLink('4890859993')]],
+  ['subject/eigo-listening/index.html', [bookLink('4890859985')]],
+  ['subject/math1/index.html', [bookLink('4796165045')]],
+  ['subject/math2/index.html', [bookLink('4796165053')]],
+  ['subject/kokugo/index.html', [bookLink('4865317309')]],
+  ['subject/rika/index.html', ['4865317333', '4865317341', '486531735X', '477723116X'].map(bookLink)],
+  ['subject/rika-kiso/index.html', ['479616507X', '4796165088', '4796165096', '479616510X'].map(bookLink)],
+  ['subject/shakai/index.html', ['4796165142', '4865317368', '4865317376', '4796165177', '4796165185'].map(bookLink)],
+  ['subject/joho/index.html', [bookLink('4796165193')]],
+  ['test/2026_国語_本試験問題_訂正付.pdf/index.html', [bookLink('4865317309')]],
+  ['test/2026_化学_本試験問題_訂正付.pdf/index.html', [bookLink('4865317341')]],
+  ['test/2025_英語R_本試験問題.pdf/index.html', [bookLink('4890859993')]],
+  ['test/2026_ドイツ語_本試験問題.pdf/index.html', []],
   ['year/2020/index.html', []],
   ['test/2020_国語_本試験問題.pdf/index.html', []],
 ]) {
@@ -186,6 +199,11 @@ for (const [path, links] of [
   if (JSON.stringify(actualLinks) !== JSON.stringify(links)) errors.push('Unexpected Amazon offers: ' + path);
   if (links.length > 0 && !html.includes('Amazonのアソシエイトとして')) errors.push('Missing affiliate disclosure: ' + path);
   if (links.includes(kindleLink) && !html.includes('体験終了後は有料で自動更新')) errors.push('Missing trial terms: ' + path);
+  if (path.startsWith('test/') && links.length > 0) {
+    const offer = html.indexOf('data-subject-practice');
+    const viewing = html.indexOf('<h2>閲覧</h2>');
+    if (offer < 0 || viewing < 0 || offer >= viewing) errors.push('Practice offer must precede viewing controls: ' + path);
+  }
 }
 
 // Check server-side Cloudflare route guard independently of the React bundle.
