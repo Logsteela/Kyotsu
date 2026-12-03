@@ -1,4 +1,7 @@
+import pdfManifest from '@/app/data/pdfManifest.json';
+
 const R2_PUBLIC_ORIGIN = 'https://pub-43d2006e555442dca4a107e7bc0d01bb' + '.r2.dev';
+const publishedAssets = new Set(pdfManifest.files);
 
 function getAssetFileName(pathOrUrl: string | undefined | null): string | null {
   const raw = (pathOrUrl ?? '').trim();
@@ -12,6 +15,11 @@ function getAssetFileName(pathOrUrl: string | undefined | null): string | null {
   const fileName = path.split('/').filter(Boolean).pop();
 
   return fileName || null;
+}
+
+export function hasPublishedPdfAsset(pathOrUrl: string | undefined | null): boolean {
+  const fileName = getAssetFileName(pathOrUrl);
+  return fileName !== null && publishedAssets.has(fileName);
 }
 
 /**

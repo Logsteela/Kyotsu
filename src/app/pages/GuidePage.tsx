@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { SEOMeta } from '@/app/components/SEOMeta';
+import { AmazonOffers } from '@/app/components/AmazonOffers';
 export function GuidePage() {
   return (
     <>
@@ -29,6 +30,9 @@ export function GuidePage() {
           <p className="mb-5"><strong>2026年度の大問や正答率を調べたい場合：</strong><Link className="underline text-[var(--color-brand-green)]" to="/common-test-2026-analysis">本試験23科目の大問別得点率と外国語4科目の出題分析</Link>から各試験ページに進めます。</p>
           <p className="mb-5"><strong>2025年度の新課程初年度を調べたい場合：</strong><Link className="underline text-[var(--color-brand-green)]" to="/common-test-2025-analysis">本試験27科目の出題内容・大問別得点率</Link>で、2026年度との比較可能な資料を確認できます。</p>
           <p className="mb-5"><strong>センター試験や共通一次の前後年度を比較する場合：</strong>各本試験の詳細ページでは、同じ科目名・満点・制度で比較可能な近い年度の平均点、平均得点率、受験者数を表示しています。資料が不足する場合は無理に補いません。</p>
+          <div className="mb-5">
+            <AmazonOffers offers={['kindle']} />
+          </div>
           <h2 className="text-xl font-semibold mb-2">よくある疑問</h2>
           <p className="mb-3"><strong>追試験の平均点が「—」なのはなぜ？</strong> 公開された記録が見当たらないなど、データが未登録の場合があります。「—」は0点ではありません。</p>
           <p className="mb-3"><strong>試行・試作問題は実際の本試験と同じ？</strong> いいえ。制度設計中の試験やサンプル問題は、実施条件や対象者が異なる場合があり、年度ページでも別資料群として扱います。</p>

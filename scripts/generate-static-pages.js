@@ -23,6 +23,8 @@ const FOREIGN_2025_PATH = join(__dirname, '../src/app/data/commonTest2025Foreign
 const SOCIAL_DISTRIBUTION_PATH = join(__dirname, '../src/app/data/commonTest2026SocialDistribution.ts');
 const SOCIAL_2025_PATH = join(__dirname, '../src/app/data/commonTest2025SocialAreas.ts');
 const ARCHIVES_PATH = join(__dirname, '../src/app/components/archivesTables.json');
+const amazonOffers = JSON.parse(readFileSync(join(__dirname, '../src/app/config/amazonOffers.json'), 'utf8'));
+const publishedAssets = new Set(JSON.parse(readFileSync(join(__dirname, '../src/app/data/pdfManifest.json'), 'utf8')).files);
 const R2_ORIGIN = 'https://pub-43d2006e555442dca4a107e7bc0d01bb.r2.dev';
 
 
@@ -104,8 +106,9 @@ function formatYear(year) {
   return `${year}年度`;
 }
 
-function getTestTypeLabel(examType) {
-  return examType === 'main' ? '本試験' : '追試験';
+function getTestTypeLabel(record) {
+  if (!/^\d{4}$/.test(record.year)) return '特別試験';
+  return record.examType === 'main' ? '本試験' : '追試験';
 }
 
 function normalizeSubject(subject) {
@@ -296,6 +299,18 @@ function staticNavigation() {
   return '<nav aria-label="サイト案内"><a href="/">ホーム</a> ｜ <a href="/common-test-2026-analysis">2026年度本試験の分析</a> ｜ <a href="/common-test-2025-analysis">2025年度本試験の分析</a> ｜ <a href="/overview">全試験一覧</a> ｜ <a href="/statistics">平均点の推移</a> ｜ <a href="/year-statistics">年度別統計</a> ｜ <a href="/coverage">収録状況</a> ｜ <a href="/sources">資料の出典</a> ｜ <a href="/guide">資料の使い方</a> ｜ <a href="/about">サイトについて</a> ｜ <a href="/privacy">プライバシーポリシー</a> ｜ <a href="/contact">お問い合わせ</a> ｜ <a href="/terms">利用案内・免責事項</a></nav>';
 }
 
+function renderAmazonOffers(...offerIds) {
+  const offers = offerIds.map(id => {
+    const offer = amazonOffers[id];
+    return '<div><p><small>' + escapeHtml(offer.label) + '・広告</small></p>' +
+      '<h2>' + escapeHtml(offer.title) + '</h2><p>' + escapeHtml(offer.description) + '</p>' +
+      (offer.terms ? '<p><small>' + escapeHtml(offer.terms) + '</small></p>' : '') +
+      '<p><a rel="sponsored" href="' + escapeHtml(offer.href) + '">' + escapeHtml(offer.action) + '</a></p></div>';
+  });
+  return '<aside data-amazon-offers aria-label="共通テスト対策・広告">' + offers.join('') +
+    '<p><small>' + escapeHtml(amazonOffers.disclosure) + '</small></p></aside>';
+}
+
 function buildStaticBody(page, records, details, subjectCategories, archives, questionResearch, priorResearch, foreignResearch, socialDistribution, social2025, foreign2025, prepSchool, zkai2024, zkai2023, zkai2022, zkai2021) {
   const heading = '<h1>' + escapeHtml(page.title) + '</h1>';
   const intro = page.path.startsWith('/test/') ? '' : '<p>' + escapeHtml(page.description) + '</p>';
@@ -315,10 +330,10 @@ function buildStaticBody(page, records, details, subjectCategories, archives, qu
       '<ul><li><a href="/common-test-2026-analysis">2026年度・27科目の本試験分析</a></li>' +
       '<li><a href="/common-test-2025-analysis">2025年度の本試験分析・大問別得点率</a></li>' +
       '<li><a href="/year-statistics">歴代平均点と得点率の比較</a></li>' +
-      '<li><a href="/overview">年度別・教科別の過去問・解答一覧</a></li></ul>' +
+      '<li><a href="/overview">年度別・教科別の過去問・解答一覧</a></li></ul>' + renderAmazonOffers('pack', 'kindle') +
       '<h2>過去問資料も年度別・教科別に検索</h2><p>共通テスト・センター試験・共通第1次学力試験、本試験・追試験・試行問題を区別して収録しています。</p>';
   } else if (page.path === '/guide') {
-    content = '<h2>資料の探し方</h2><p>総覧、年度別、教科別の一覧から過去問を探せます。1979年に共通第1次学力試験、1990年にセンター試験、2021年に共通テストへ移行しました。異なる試験制度や受験者集団の得点は直接比較できない場合があります。</p>';
+    content = '<h2>資料の探し方</h2><p>総覧、年度別、教科別の一覧から過去問を探せます。1979年に共通第1次学力試験、1990年にセンター試験、2021年に共通テストへ移行しました。異なる試験制度や受験者集団の得点は直接比較できない場合があります。</p>' + renderAmazonOffers('kindle');
   } else if (page.path === '/about') {
     content = '<h2>独自の比較・分析と資料の整理方針</h2><p>2025・2026年度の本試験について、大問別得点率、正答率、出題内容、得点分布を照合して独自に比較しています。<a href="/common-test-2026-analysis">2026年度の分析</a>、<a href="/common-test-2025-analysis">2025年度の分析</a>、<a href="/sources#research-methods">出典と集計方法</a>をご覧ください。</p><p>年度、教科、試験区分、実施日、試験時間、平均点などを紐付けて記録し、古い資料を見つけやすくする非公式の個人運営サイトです。原資料の権利は各権利者に帰属します。</p>';
   } else if (page.path === '/contact') {
@@ -332,7 +347,9 @@ function buildStaticBody(page, records, details, subjectCategories, archives, qu
       '<h2>資料の不備と外部サービス</h2><p>各試験の収録状況・閲覧可否は異なります。リンク先や外部サービスの仕様が変わった場合は閲覧できないことがあります。入試の最新の実施要項や制度は必ず公式発表を確認してください。</p>' +
       '<h2>誤り・権利関係の連絡</h2><p>データの訂正や掲載上の連絡は<a href="/contact">お問い合わせページ</a>へお願いします。個人情報の取り扱いは<a href="/privacy">プライバシーポリシー</a>をご参照ください。</p>';
   } else if (page.path === '/privacy') {
-    content = '<h2>広告とCookieについて</h2><p>Google AdSenseの利用を申請しています。広告が配信される場合はCookie等によって広告・ブラウザに関するデータが利用される可能性があります。Googleのデータ利用については https://policies.google.com/technologies/partner-sites を参照してください。</p>';
+    content = '<h2>広告とCookieについて</h2><p>' + escapeHtml(amazonOffers.disclosure) +
+      ' 紹介リンクを開いた先では、Amazonのプライバシーポリシーが適用されます。</p>' +
+      '<p>Google AdSenseの利用を申請しています。広告が配信される場合はCookie等によって広告・ブラウザに関するデータが利用される可能性があります。Googleのデータ利用については https://policies.google.com/technologies/partner-sites を参照してください。</p>';
   } else if (page.path === '/coverage') {
     const sortedYears = sortYears(new Set(records.map(r => r.year)));
     const tableRows = sortedYears.map(year => {
@@ -459,7 +476,7 @@ function buildStaticBody(page, records, details, subjectCategories, archives, qu
     const r = records.find(x => x.questionPdf === pdf);
     if (r) {
       const d = details.get(pdf);
-      const list = [['年度', r.year], ['科目', r.subject], ['試験区分', r.examType === 'main' ? '本試験' : '追試験']];
+      const list = [['年度', r.year], ['科目', r.subject], ['試験区分', getTestTypeLabel(r)]];
       if (d?.implementationDate) list.push(['実施日', d.implementationDate]);
       if (d?.testDuration != null) list.push(['試験時間', d.testDuration + '分']);
       if (d?.totalScore != null) list.push(['配点', d.totalScore + '点']);
@@ -687,8 +704,16 @@ function buildStaticBody(page, records, details, subjectCategories, archives, qu
           }
         }
       }
-      content += '<p><a href="' + R2_ORIGIN + '/' + encodeURIComponent(pdf) + '">問題PDF</a></p>';
-      if (r.answerPdf) content += '<p><a href="' + R2_ORIGIN + '/' + encodeURIComponent(r.answerPdf) + '">解答PDF</a></p>';
+      for (const [file, label] of [[pdf, '問題PDF'], [r.answerPdf, '解答PDF'], [r.audio, '音声']]) {
+        if (publishedAssets.has(file)) {
+          content += '<p><a href="' + R2_ORIGIN + '/' + encodeURIComponent(file) + '">' + label + '</a></p>';
+        } else if (label !== '音声') {
+          content += '<p>' + label + '（未公開）</p>';
+        }
+      }
+      if (r.year === '2026' && (subjectCategories.get(r.subject) ?? 'その他') !== 'その他') {
+        content += renderAmazonOffers('pack');
+      }
       content += '<p><a href="/year/' + encodeURIComponent(r.year) + '">同年度の試験一覧</a></p>';
     }
   } else {
@@ -713,11 +738,10 @@ function buildStaticBody(page, records, details, subjectCategories, archives, qu
           : page.path.startsWith('/subject/')
             ? '<p>この科目群の得点率を調べる：<a href="/common-test-2026-analysis">2026年度の大問別比較</a>、<a href="/common-test-2025-analysis">2025年度の分析</a>。</p>' : '';
       content = analysisEntry + '<h2>収録資料一覧</h2><ul>' + filtered.slice(0, page.path === '/overview' ? 400 : 160).map(r => {
-        const label = escapeHtml(r.year + '年度 ' + r.subject + ' ' + (r.examType === 'main' ? '本試験' : '追試験'));
-        return isCommonTestRecord(r)
-          ? '<li><a href="/test/' + encodeURIComponent(r.questionPdf) + '">' + label + '</a></li>'
-          : '<li>' + label + '</li>';
+        const label = escapeHtml(formatYear(r.year) + ' ' + r.subject + ' ' + getTestTypeLabel(r));
+        return '<li><a href="/test/' + encodeURIComponent(r.questionPdf) + '">' + label + '</a></li>';
       }).join('') + '</ul>';
+      if (page.path === '/year/2026') content += renderAmazonOffers('pack');
     }
   }
   return '<div id="archive-static-fallback" style="max-width:1100px;margin:24px auto;padding:20px;font-family:system-ui,sans-serif;line-height:1.8">' + heading + intro + content + staticNavigation() + '</div>';
@@ -758,17 +782,14 @@ function shouldLoadAdSense(page, records, details, questionResearch, priorResear
   const pdf = decodeURIComponent(page.path.slice(6));
   const record = records.find(r => r.questionPdf === pdf);
   if (!record || record.examType !== 'main') return false;
+  const year = Number(record.year);
+  if (!Number.isInteger(year) || year < 2021 || year > 2026) return false;
   if (record.year === '2026') {
     return Boolean(questionResearch[record.subject] || foreignResearch[record.subject]);
   }
   if (record.year === '2025' &&
       (priorResearch[record.subject] || social2025[record.subject] || foreign2025[record.subject])) return true;
-  const year = Number(record.year);
-  const comparable = comparableMainExamCount(record, records, details);
-  // Historical exam pages become eligible when they contain reproducible
-  // year-by-year statistical comparisons, not only a PDF download.
-  if (year >= 2021 && year <= 2026) return comparable >= 4;
-  return year >= 1979 && year <= 2020 && comparable >= 5;
+  return comparableMainExamCount(record, records, details) >= 4;
 }
 
 function removeAdSenseCode(html) {
@@ -849,12 +870,6 @@ function pathToFilePaths(pathname) {
   const decodedPath = join(DIST_DIR, ...decodedSegments, 'index.html');
   const rawPath = join(DIST_DIR, ...rawSegments, 'index.html');
   return decodedPath === rawPath ? [decodedPath] : [decodedPath, rawPath];
-}
-
-// Temporarily generate full articles only for numeric Common Test years (2021+).
-// The archives still include older records and PDF action buttons.
-function isCommonTestRecord(record) {
-  return /^\d{4}$/.test(String(record.year)) && Number(record.year) >= 2021;
 }
 
 function buildPages(records, questionResearch, priorResearch) {
@@ -952,11 +967,10 @@ function buildPages(records, questionResearch, priorResearch) {
   }
 
   for (const record of uniqueByQuestionPdf.values()) {
-    if (!isCommonTestRecord(record)) continue;
     const formattedYear = formatYear(record.year);
     const era = Number.isNaN(Number(record.year)) ? '' : getEraDisplay(record.year);
     const subject = normalizeSubject(record.subject);
-    const testType = getTestTypeLabel(record.examType);
+    const testType = getTestTypeLabel(record);
     const testPath = `/test/${encodeURIComponent(record.questionPdf)}`;
 
     const y = Number(record.year);
