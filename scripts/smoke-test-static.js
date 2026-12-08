@@ -10,7 +10,7 @@ const cases = [
   { path: 'contact/index.html', required: ['loading_0318','github.com/Logsteela/Kyotsu/issues/new','年度'] },
   { path: 'terms/index.html', required: ['免責事項','得点率','お問い合わせ'] },
   { path: 'common-test-2026-analysis/index.html', required: ['23科目', '大問', '国語', '地学', '数学Ⅰ'] },
-  { path: 'test/2026_国語_本試験問題_訂正付.pdf/index.html', required: ['国語', '45.68', '160点以上', '2025', '大問別得点率・出題分析と問題PDF', '東進：難化', 'Ｚ会難度'] },
+  { path: 'test/2026_国語_本試験問題.pdf/index.html', required: ['国語', '45.68', '160点以上', '2025', '大問別得点率・出題分析と問題PDF', '東進：難化', 'Ｚ会難度'] },
   { path: 'test/2025_国語_本試験問題.pdf/index.html', required: ['2025年度本試験・大問別', '66.74', '57.42', 'Ｚ会難度'] },
   { path: 'test/2024_国語_本試験問題.pdf/index.html', required: ['2024年度本試験・大問別の出題・難度', '小説「桟橋」', 'Ｚ会難度'] },
   { path: 'test/2023_国語_本試験問題.pdf/index.html', required: ['2023年度本試験・大問別の出題・難度', '小説「飢えの季節」', 'Ｚ会難度'] },
@@ -124,7 +124,7 @@ const withAds = [
   'index.html',
   'common-test-2026-analysis/index.html',
   'common-test-2025-analysis/index.html',
-  'test/2026_国語_本試験問題_訂正付.pdf/index.html',
+  'test/2026_国語_本試験問題.pdf/index.html',
 ];
 const withoutAds = [
   'overview/index.html', 'archives/index.html', 'privacy/index.html', 'contact/index.html', 'terms/index.html',
@@ -143,7 +143,7 @@ for (const path of withoutAds) {
 }
 // Reject generic filler previously duplicated across thousands of exam pages.
 for (const route of ['index.html','common-test-2026-analysis/index.html',
-    'test/2026_国語_本試験問題_訂正付.pdf/index.html',
+    'test/2026_国語_本試験問題.pdf/index.html',
     'test/2026_物理_本試験問題.pdf/index.html']) {
   const html = readFileSync(join(dist, route), 'utf8');
   for (const phrase of [
@@ -186,8 +186,8 @@ for (const [path, links] of [
   ['subject/rika-kiso/index.html', ['479616507X', '4796165088', '4796165096', '479616510X'].map(bookLink)],
   ['subject/shakai/index.html', ['4796165142', '4865317368', '4865317376', '4796165177', '4796165185'].map(bookLink)],
   ['subject/joho/index.html', [bookLink('4796165193')]],
-  ['test/2026_国語_本試験問題_訂正付.pdf/index.html', [bookLink('4865317309')]],
-  ['test/2026_化学_本試験問題_訂正付.pdf/index.html', [bookLink('4865317341')]],
+  ['test/2026_国語_本試験問題.pdf/index.html', [bookLink('4865317309')]],
+  ['test/2026_化学_本試験問題.pdf/index.html', [bookLink('4865317341')]],
   ['test/2025_英語R_本試験問題.pdf/index.html', [bookLink('4890859993')]],
   ['test/2026_ドイツ語_本試験問題.pdf/index.html', []],
   ['year/2020/index.html', []],
